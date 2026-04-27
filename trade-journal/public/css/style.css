@@ -11,8 +11,8 @@
   --text3: #666;
   --border: #2a2a2a;
   --border2: #333;
-  --green: #2ecc71;
-  --green2: #27ae60;
+  --green: #00ffd5;
+  --green2: #00ffd5;
   --green-bg: #0a1f12;
   --green-border: #1a4a2a;
   --red: #e74c3c;
@@ -20,7 +20,7 @@
   --red-border: #4a1a1a;
   --amber: #f39c12;
   --blue: #3498db;
-  --accent: #2ecc71;
+  --accent: #00ffd5;
   --font: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
   --mono: 'Consolas', 'Courier New', monospace;
   --radius: 8px;
