@@ -661,16 +661,28 @@ async function loadWeeklySnap() {
 function renderMilestones() {
   const a = analytics;
   const totalPnl = a.totalPnl || 0;
-  const startBalance = 10000;
+  const savedStart = parseFloat(localStorage.getItem('startBalance') || '10000');
+  const startBalance = Number.isFinite(savedStart) && savedStart > 0 ? savedStart : 10000;
   const currentBalance = startBalance + totalPnl;
-  const pct10 = Math.min((currentBalance - startBalance) / (startBalance * 0.10) * 100, 100);
-  const pct25 = Math.min((currentBalance - startBalance) / (startBalance * 0.25) * 100, 100);
-  const pct50 = Math.min((currentBalance - startBalance) / (startBalance * 0.50) * 100, 100);
-  const pct100 = Math.min((currentBalance - startBalance) / startBalance * 100, 100);
+  const t10 = startBalance * 1.10;
+  const t25 = startBalance * 1.25;
+  const t50 = startBalance * 1.50;
+  const t100 = startBalance * 2.00;
+  const pct10 = Math.min(((currentBalance - startBalance) / (startBalance * 0.10)) * 100, 100);
+  const pct25 = Math.min(((currentBalance - startBalance) / (startBalance * 0.25)) * 100, 100);
+  const pct50 = Math.min(((currentBalance - startBalance) / (startBalance * 0.50)) * 100, 100);
+  const pct100 = Math.min(((currentBalance - startBalance) / startBalance) * 100, 100);
   const wr = a.winRate || 0;
   const pf = a.profitFactor || 0;
   const total = a.total || 0;
 
+  function fmtMoney(n) {
+    try {
+      return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
+    } catch (e) {
+      return '$' + Number(n || 0).toFixed(0);
+    }
+  }
   function pBar(pct, color = '') {
     return `<div class="progress-bar"><div class="progress-fill ${color}" style="width:${Math.max(0, pct).toFixed(0)}%"></div></div>`;
   }
@@ -688,54 +700,55 @@ function renderMilestones() {
       <div class="m-row">
         <div class="m-label">Starting Balance</div>
         <div class="m-top">
-          <div class="m-vals"><span class="m-current" style="color:var(--text)">$10,000</span></div>
+          <div class="m-vals"><span class="m-current" style="color:var(--text)">${fmtMoney(startBalance)}</span></div>
           <span class="badge-base">BASE</span>
+          <button class="btn" id="milestone-edit-start-balance" type="button" style="margin-left:10px; padding:6px 10px; font-size:12px;">Edit</button>
         </div>
       </div>
       <div class="m-row">
-        <div class="m-label">10% Milestone — $11,000</div>
+        <div class="m-label">10% Milestone — ${fmtMoney(t10)}</div>
         <div class="m-top">
           <div class="m-vals">
-            <span class="m-current ${currentBalance >= 11000 ? 'green' : ''}">$${currentBalance.toFixed(0)}</span>
-            <span class="m-target">/ $11,000</span>
+            <span class="m-current ${currentBalance >= t10 ? 'green' : ''}">${fmtMoney(currentBalance)}</span>
+            <span class="m-target">/ ${fmtMoney(t10)}</span>
           </div>
-          ${statusBadge(currentBalance >= 11000, currentBalance >= 10000)}
+          ${statusBadge(currentBalance >= t10, currentBalance >= startBalance)}
         </div>
         ${pBar(pct10)}
         <div class="m-pct">${pct10.toFixed(0)}%</div>
       </div>
       <div class="m-row">
-        <div class="m-label">25% Milestone — $12,500</div>
+        <div class="m-label">25% Milestone — ${fmtMoney(t25)}</div>
         <div class="m-top">
           <div class="m-vals">
-            <span class="m-current ${currentBalance >= 12500 ? 'green' : ''}">$${currentBalance.toFixed(0)}</span>
-            <span class="m-target">/ $12,500</span>
+            <span class="m-current ${currentBalance >= t25 ? 'green' : ''}">${fmtMoney(currentBalance)}</span>
+            <span class="m-target">/ ${fmtMoney(t25)}</span>
           </div>
-          ${statusBadge(currentBalance >= 12500, currentBalance > 10000)}
+          ${statusBadge(currentBalance >= t25, currentBalance > startBalance)}
         </div>
         ${pBar(pct25, pct25 < 100 ? 'amber' : '')}
         <div class="m-pct">${pct25.toFixed(0)}%</div>
       </div>
       <div class="m-row">
-        <div class="m-label">50% Milestone — $15,000</div>
+        <div class="m-label">50% Milestone — ${fmtMoney(t50)}</div>
         <div class="m-top">
           <div class="m-vals">
-            <span class="m-current">$${currentBalance.toFixed(0)}</span>
-            <span class="m-target">/ $15,000</span>
+            <span class="m-current">${fmtMoney(currentBalance)}</span>
+            <span class="m-target">/ ${fmtMoney(t50)}</span>
           </div>
-          ${statusBadge(currentBalance >= 15000, currentBalance > 12500)}
+          ${statusBadge(currentBalance >= t50, currentBalance > t25)}
         </div>
         ${pBar(pct50, 'amber')}
         <div class="m-pct">${pct50.toFixed(0)}%</div>
       </div>
       <div class="m-row">
-        <div class="m-label">100% — Double Up — $20,000</div>
+        <div class="m-label">100% — Double Up — ${fmtMoney(t100)}</div>
         <div class="m-top">
           <div class="m-vals">
-            <span class="m-current">$${currentBalance.toFixed(0)}</span>
-            <span class="m-target">/ $20,000</span>
+            <span class="m-current">${fmtMoney(currentBalance)}</span>
+            <span class="m-target">/ ${fmtMoney(t100)}</span>
           </div>
-          ${statusBadge(currentBalance >= 20000, currentBalance > 15000)}
+          ${statusBadge(currentBalance >= t100, currentBalance > t50)}
         </div>
         ${pBar(pct100, 'amber')}
         <div class="m-pct">${pct100.toFixed(0)}%</div>
@@ -833,33 +846,48 @@ function renderMilestones() {
       <div class="m-row">
         <div class="m-label">Increase lot size to 0.2</div>
         <div class="m-top"><div></div>
-          ${statusBadge(currentBalance >= 11000, currentBalance >= 10500)}
+          ${statusBadge(currentBalance >= t10, currentBalance >= (startBalance + (t10 - startBalance) / 2))}
         </div>
         <div class="m-note">Reach 10% account growth first</div>
       </div>
       <div class="m-row">
         <div class="m-label">Add 2nd account</div>
         <div class="m-top"><div></div>
-          ${statusBadge(currentBalance >= 12500, currentBalance >= 11000)}
+          ${statusBadge(currentBalance >= t25, currentBalance >= t10)}
         </div>
         <div class="m-note">Reach 25% growth first</div>
       </div>
       <div class="m-row">
         <div class="m-label">Withdraw 10% profits</div>
         <div class="m-top"><div></div>
-          ${statusBadge(currentBalance >= 15000, currentBalance >= 12500)}
+          ${statusBadge(currentBalance >= t50, currentBalance >= t25)}
         </div>
         <div class="m-note">Reach 50% milestone first</div>
       </div>
       <div class="m-row">
         <div class="m-label">Scale to 0.5 lots</div>
         <div class="m-top"><div></div>
-          ${statusBadge(currentBalance >= 20000, currentBalance >= 15000)}
+          ${statusBadge(currentBalance >= t100, currentBalance >= t50)}
         </div>
         <div class="m-note">Reach 100% (double up) first</div>
       </div>
     </div>
   `;
+
+  const editBtn = document.getElementById('milestone-edit-start-balance');
+  if (editBtn) {
+    editBtn.onclick = () => {
+      const next = prompt('Set Starting Balance (numbers only, e.g. 10000):', String(startBalance));
+      if (next === null) return;
+      const n = parseFloat(String(next).replace(/[^0-9.\-]/g, ''));
+      if (!Number.isFinite(n) || n <= 0) {
+        alert('Invalid starting balance. Please enter a positive number.');
+        return;
+      }
+      localStorage.setItem('startBalance', String(n));
+      renderMilestones();
+    };
+  }
 }
 
 /* ===== UTILS ===== */
